@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "ValeLove",
+  "short_name": "ValeLove",
+  "description": "Uma lojinha de carinho feita especialmente para você.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff9fb",
+  "theme_color": "#f8dce7",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

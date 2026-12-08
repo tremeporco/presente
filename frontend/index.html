@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8dce7">
+  <meta name="description" content="Uma lojinha de carinho feita especialmente para você.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>ValeLove ♡</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-heart">♥</span> ValeLove</a>
+      <button class="icon-button" id="installButton" hidden aria-label="Instalar aplicativo">＋</button>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-sparkle">✦</div>
+        <p class="eyebrow">UM CANTINHO SÓ SEU</p>
+        <h1>Oi, meu amor! <span>♡</span></h1>
+        <p class="hero-copy">Pequenos mimos, encontros e momentos esperando por você.</p>
+        <div class="balance-card">
+          <div>
+            <span class="balance-label">SEUS PONTOS</span>
+            <div class="balance-value"><span id="points">...</span> <small>♡</small></div>
+          </div>
+          <div class="coin-icon">✿</div>
+        </div>
+      </section>
+
+      <nav class="tabs" aria-label="Navegação principal">
+        <button class="tab active" data-view="shop">♡ Loja</button>
+        <button class="tab" data-view="wallet">♧ Minha carteira <span id="walletCount" class="tab-count">0</span></button>
+      </nav>
+
+      <section id="shopView" class="view">
+        <div class="section-heading">
+          <div><p class="eyebrow">ESCOLHIDOS COM CARINHO</p><h2>Seus vales</h2></div>
+          <span class="tiny-heart">♥</span>
+        </div>
+        <div id="rewards" class="reward-grid">
+          <div class="loading-card">Preparando seus mimos... ♡</div>
+        </div>
+      </section>
+
+      <section id="walletView" class="view" hidden>
+        <div class="section-heading">
+          <div><p class="eyebrow">GUARDADINHOS ESPECIAIS</p><h2>Minha carteira</h2></div>
+          <span class="tiny-heart">♥</span>
+        </div>
+        <div id="wallet" class="wallet-list"></div>
+      </section>
+
+      <section class="love-note">
+        <span>♡</span>
+        <p>O melhor presente é viver momentos juntinhos.</p>
+        <small>feito com carinho, só para você</small>
+      </section>
+    </main>
+
+    <footer>
+      <button id="adminOpen" class="admin-link">Área reservada ♡</button>
+      <p>ValeLove · feito com amor</p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="adminDialog" class="modal">
+    <form method="dialog" class="modal-top"><span>Área reservada</span><button class="close-button" aria-label="Fechar">×</button></form>
+    <div id="adminLogin">
+      <p class="eyebrow">SÓ PARA O ADMINISTRADOR</p><h2>Bem-vindo de volta ♡</h2>
+      <label>Chave administrativa<input id="adminKey" type="password" placeholder="Sua chave secreta"></label>
+      <button id="adminLoginButton" class="primary-button full">Entrar</button>
+    </div>
+    <div id="adminPanel" hidden>
+      <div class="admin-title"><div><p class="eyebrow">PAINEL DE CONTROLE</p><h2>Seu cantinho</h2></div><button id="adminLogout" class="soft-button">Sair</button></div>
+      <div class="admin-stat"><span>Saldo atual dela</span><strong id="adminPoints">0 pontos</strong></div>
+      <div class="admin-block">
+        <h3>♡ Adicionar ou retirar pontos</h3>
+        <label>Quantidade (use negativo para retirar)<input id="pointAmount" type="number" placeholder="Ex.: 20 ou -10"></label>
+        <label>Motivo<input id="pointReason" placeholder="Ex.: Por ser incrível"></label>
+        <button id="addPoints" class="primary-button full">Atualizar pontos</button>
+      </div>
+      <div class="admin-block">
+        <h3>＋ Criar um vale</h3>
+        <label>Nome<input id="rewardName" placeholder="Vale café da manhã"></label>
+        <label>Descrição<input id="rewardDescription" placeholder="Um café preparado por mim"></label>
+        <div class="form-row">
+          <label>Preço em pontos<input id="rewardPrice" type="number" min="1" placeholder="30"></label>
+          <label>Emoji<input id="rewardEmoji" maxlength="4" value="💝"></label>
+        </div>
+        <button id="createReward" class="primary-button full">Adicionar à loja</button>
+      </div>
+      <div class="admin-block">
+        <div class="block-heading"><h3>♡ Resgates e notificações</h3><button id="readNotifications" class="text-button">Marcar lidas</button></div>
+        <div id="adminNotifications" class="admin-list"></div>
+      </div>
+      <div class="admin-block">
+        <h3>Carteira dela</h3>
+        <div id="adminWallet" class="admin-list"></div>
+      </div>
+      <div class="admin-block">
+        <h3>Vales cadastrados</h3>
+        <div id="adminRewards" class="admin-list"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{
+  "user": {
+    "name": "Meu amor",
+    "points": 120
+  },
+  "rewards": [
+    {
+      "id": "r1",
+      "name": "Vale jantar romântico",
+      "description": "Um jantar escolhido por você, com direito a sobremesa.",
+      "price": 750,
+      "emoji": "🍝",
+      "active": true
+    },
+    {
+      "id": "r2",
+      "name": "Vale noite de cinema",
+      "description": "Filme,doces e companhia garantida.",
+      "price": 450,
+      "emoji": "🎬",
+      "active": true
+    },
+    {
+      "id": "r3",
+      "name": "Vale massagem",
+      "description": "Uma massagem relaxante feita por mim.",
+      "price": 40,
+      "emoji": "💆‍♀️",
+      "active": true
+    },
+
+     {
+      "id": "r4",
+      "name": "Vale beijinho",
+      "description": "Vários beijinhos especial para você.",
+      "price": 20,
+      "emoji": "💋",
+      "active": true
+    },
+      {
+      "id": "r5",
+      "name": "Vale carta",
+      "description": "Uma carta especial para você.",
+      "price": 300,
+      "emoji": "🎁",
+      "active": true
+    },
+
+       {
+      "id": "r5",
+      "name": "Vale buquê",
+      "description": "Um buquê de flores para você.",
+      "price": 1000,
+      "emoji": "💐",
+      "active": true
+    },
+
+    {
+      "id": "r6",
+      "name": "Vale surpresa",
+      "description": "Uma surpresa preparada especialmente para você.",
+      "price": 100,
+      "emoji": "🎁",
+      "active": true
+    }
+  ],
+  "wallet": [],
+  "transactions": [],
+  "notifications": []
+}
