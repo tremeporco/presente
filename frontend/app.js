@@ -4,7 +4,6 @@ let adminKey = '';
 let dashboard = null;
 let deferredInstallPrompt = null;
 let dashboardPoll = null;
-let seenNotificationIds = new Set(JSON.parse(localStorage.getItem('valeloveSeenNotifications') || '[]'));
 
 async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
@@ -37,6 +36,7 @@ async function loadStore() {
       </article>`).join('') : '<div class="empty-state">Ainda não há vales na lojinha. ♡</div>';
     document.querySelectorAll('[data-buy]').forEach(button => button.addEventListener('click', () => redeem(button.dataset.buy)));
     await loadWallet();
+    await loadPartnerNotifications();
   } catch (error) {
     $('rewards').innerHTML = `<div class="empty-state">Não consegui conectar à API.<br>Confira se o backend está ligado.<br><small>${escapeHtml(error.message)}</small></div>`;
     $('points').textContent = '—';
@@ -61,11 +61,20 @@ async function redeem(id) {
   } catch (error) { toast(error.message); }
 }
 document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', async () => {
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
-  $('shopView').hidden = tab.dataset.view !== 'shop';
-  $('walletView').hidden = tab.dataset.view !== 'wallet';
-  if (tab.dataset.view === 'wallet') await loadWallet().catch(e => toast(e.message));
+  await showView(tab.dataset.view);
 }));
+async function showView(view) {
+  const views = { shop: 'shopView', wallet: 'walletView', notifications: 'notificationsView' };
+  const selectedView = views[view] ? view : 'shop';
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.view === selectedView);
+  });
+  Object.entries(views).forEach(([name, id]) => {
+    $(id).hidden = name !== selectedView;
+  });
+  if (selectedView === 'wallet') await loadWallet().catch(error => toast(error.message));
+  if (selectedView === 'notifications') await loadPartnerNotifications();
+}
 $('adminOpen').addEventListener('click', () => {
   $('adminDialog').showModal();
   $('adminLogin').hidden = Boolean(adminKey);
@@ -108,18 +117,6 @@ async function loadDashboard() {
   const unreadCount = $('notificationCount');
   unreadCount.hidden = unread.length === 0;
   unreadCount.textContent = unread.length;
-  for (const notification of unread) {
-    if (seenNotificationIds.has(notification.id)) continue;
-    seenNotificationIds.add(notification.id);
-    if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(notification.title, {
-        body: notification.message,
-        icon: './icons/icon-192.png',
-        tag: notification.id
-      });
-    }
-  }
-  localStorage.setItem('valeloveSeenNotifications', JSON.stringify([...seenNotificationIds].slice(-100)));
   $('adminNotifications').innerHTML = dashboard.notifications.length ? dashboard.notifications.slice(0,8).map(n => `
     <div class="admin-item"><div><strong>${escapeHtml(n.title)}</strong><small>${escapeHtml(n.message)} · ${moneyDate(n.createdAt)}</small></div><span>${n.read ? '✓' : '●'}</span></div>`).join('') : '<div class="empty-admin">Nenhuma notificação por enquanto.</div>';
   $('adminWallet').innerHTML = dashboard.wallet.length ? dashboard.wallet.map(v => `
@@ -135,6 +132,21 @@ async function loadDashboard() {
     try { await api(`/api/admin/rewards/${b.dataset.toggle}`, {method:'PATCH',admin:true}); await loadDashboard(); await loadStore(); }
     catch(e){toast(e.message);}
   }));
+}
+async function loadPartnerNotifications() {
+  try {
+    const notifications = await api('/api/partner/notifications');
+    const unreadCount = notifications.filter(notification => !notification.read).length;
+    $('partnerNotificationCount').hidden = unreadCount === 0;
+    $('partnerNotificationCount').textContent = unreadCount;
+    $('partnerNotifications').innerHTML = notifications.length ? notifications.map(notification => `
+      <div class="admin-item">
+        <div><strong>${escapeHtml(notification.title)}</strong><small>${escapeHtml(notification.message)} · ${moneyDate(notification.createdAt)}</small></div>
+        <span>${notification.read ? '✓' : '●'}</span>
+      </div>`).join('') : '<div class="empty-admin">Nenhum aviso por enquanto. ♡</div>';
+  } catch (error) {
+    $('partnerNotifications').innerHTML = `<div class="empty-admin">${escapeHtml(error.message)}</div>`;
+  }
 }
 $('addPoints').addEventListener('click', async () => {
   const points = Number($('pointAmount').value);
@@ -160,14 +172,86 @@ $('readNotifications').addEventListener('click', async () => {
   try { await api('/api/admin/notifications/read',{method:'PATCH',admin:true}); await loadDashboard(); toast('Notificações marcadas como lidas.'); }
   catch(e){toast(e.message);}
 });
-$('enableNotifications').addEventListener('click', async () => {
-  if (!('Notification' in window)) {
-    toast('Este navegador não suporta notificações.');
-    return;
+function applicationServerKey(value) {
+  const padding = '='.repeat((4 - value.length % 4) % 4);
+  const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(base64), character => character.charCodeAt(0));
+}
+async function getPushRegistration() {
+  if (!window.isSecureContext) throw new Error('Notificações push exigem HTTPS ou localhost.');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    throw new Error('Este navegador não oferece suporte a notificações push.');
   }
+  await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+  return navigator.serviceWorker.ready;
+}
+async function enablePushNotifications(recipient, admin = false) {
   try {
-    const permission = await Notification.requestPermission();
-    toast(permission === 'granted' ? 'Alertas ativados! ♡' : 'Permissão de alertas não concedida.');
+    if (!window.isSecureContext) throw new Error('Notificações push exigem HTTPS ou localhost.');
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      throw new Error('Este navegador não oferece suporte a notificações push.');
+    }
+
+    let permission = Notification.permission;
+    if (permission === 'default') permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      toast(permission === 'denied'
+        ? 'Permissão bloqueada. Altere-a nas configurações do navegador.'
+        : 'Permissão de notificações não concedida.');
+      return;
+    }
+
+    const registration = await getPushRegistration();
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      const { publicKey } = await api('/api/push/vapid-public-key');
+      if (!publicKey) throw new Error('A chave pública VAPID não está configurada no servidor.');
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: applicationServerKey(publicKey)
+      });
+    }
+
+    await api('/api/push/subscriptions', {
+      method: 'POST',
+      admin,
+      body: JSON.stringify({ recipient, subscription: subscription.toJSON() })
+    });
+    const recipientName = recipient === 'ADMIN' ? 'administrador' : 'namorada';
+    toast(`Push do ValeLove ativado para ${recipientName} neste dispositivo. ♡`);
+  } catch (error) {
+    toast(error.message);
+  }
+}
+async function disablePushNotifications(recipient, admin = false) {
+  try {
+    const registration = await getPushRegistration();
+    const subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      toast('Este dispositivo não tem uma inscrição push ativa.');
+      return;
+    }
+    const data = subscription.toJSON();
+    await api('/api/push/subscriptions', {
+      method: 'DELETE',
+      admin,
+      body: JSON.stringify({ recipient, endpoint: data.endpoint, keys: data.keys })
+    });
+    await subscription.unsubscribe();
+    toast('Notificações push desativadas neste dispositivo.');
+  } catch (error) {
+    toast(error.message);
+  }
+}
+$('enableNotifications').addEventListener('click', () => enablePushNotifications('ADMIN', true));
+$('disableNotifications').addEventListener('click', () => disablePushNotifications('ADMIN', true));
+$('partnerPushEnable').addEventListener('click', () => enablePushNotifications('PARTNER'));
+$('partnerPushDisable').addEventListener('click', () => disablePushNotifications('PARTNER'));
+$('partnerNotificationsRead').addEventListener('click', async () => {
+  try {
+    await api('/api/partner/notifications/read', { method: 'PATCH' });
+    await loadPartnerNotifications();
+    toast('Seus avisos foram marcados como lidos.');
   } catch (error) {
     toast(error.message);
   }
@@ -180,5 +264,13 @@ $('installButton').addEventListener('click', async () => {
   deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice;
   deferredInstallPrompt = null; $('installButton').hidden = true;
 });
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.error));
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(console.error);
+  });
+}
+const initialView = new URLSearchParams(location.search).get('view');
+if (initialView === 'notifications') showView('notifications');
+if (initialView === 'admin') $('adminOpen').click();
+setInterval(loadPartnerNotifications, 30000);
 loadStore();

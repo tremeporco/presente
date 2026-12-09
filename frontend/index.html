@@ -36,6 +36,7 @@
       <nav class="tabs" aria-label="Navegação principal">
         <button class="tab active" data-view="shop">♡ Loja</button>
         <button class="tab" data-view="wallet">♧ Minha carteira <span id="walletCount" class="tab-count">0</span></button>
+        <button class="tab" data-view="notifications">♧ Avisos <span id="partnerNotificationCount" class="tab-count" hidden>0</span></button>
       </nav>
 
       <section id="shopView" class="view">
@@ -54,6 +55,22 @@
           <span class="tiny-heart">♥</span>
         </div>
         <div id="wallet" class="wallet-list"></div>
+      </section>
+
+      <section id="notificationsView" class="view" hidden>
+        <div class="section-heading">
+          <div><p class="eyebrow">UM CARINHO CHEGOU</p><h2>Seus avisos</h2></div>
+          <span class="tiny-heart">♥</span>
+        </div>
+        <div class="push-controls">
+          <p>Ative as notificações neste dispositivo para receber avisos mesmo quando o ValeLove estiver fechado. Ao tocar em ativar, o Chrome mostrará sua solicitação padrão de permissão; os avisos personalizados chegam depois, enviados pelo ValeLove.</p>
+          <div class="push-actions">
+            <button id="partnerPushEnable" class="text-button">Ativar notificações</button>
+            <button id="partnerPushDisable" class="text-button">Desativar neste dispositivo</button>
+            <button id="partnerNotificationsRead" class="text-button">Marcar avisos como lidos</button>
+          </div>
+        </div>
+        <div id="partnerNotifications" class="admin-list"></div>
       </section>
 
       <section class="love-note">
@@ -102,6 +119,7 @@
           <h3>♡ Resgates e notificações <span id="notificationCount" class="tab-count" hidden>0</span></h3>
           <div>
             <button id="enableNotifications" class="text-button">Ativar alertas</button>
+            <button id="disableNotifications" class="text-button">Desativar neste dispositivo</button>
             <button id="readNotifications" class="text-button">Marcar lidas</button>
           </div>
         </div>

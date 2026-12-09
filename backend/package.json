@@ -17,9 +17,7 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "prisma": "^6.19.0"
-  },
-  "prisma": {
-    "seed": "node prisma/seed.js"
+    "prisma": "^6.19.0",
+    "web-push": "^4.0.0"
   }
 }

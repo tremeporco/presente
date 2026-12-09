@@ -3,8 +3,14 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum NotificationRecipient {
+  ADMIN
+  PARTNER
 }
 
 model User {
@@ -50,11 +56,24 @@ model Transaction {
 }
 
 model Notification {
-  id        String   @id @default(uuid())
+  id        String                 @id @default(uuid())
   title     String
   message   String
-  read      Boolean  @default(false)
-  createdAt DateTime @default(now())
+  recipient NotificationRecipient @default(ADMIN)
+  read      Boolean                @default(false)
+  createdAt DateTime               @default(now())
 
   @@index([createdAt])
+  @@index([recipient, createdAt])
+}
+
+model PushSubscription {
+  id        String                 @id @default(uuid())
+  endpoint  String                 @unique
+  p256dh    String
+  auth      String
+  recipient NotificationRecipient
+  createdAt DateTime               @default(now())
+
+  @@index([recipient])
 }
