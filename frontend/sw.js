@@ -1,5 +1,5 @@
 
-const CACHE = 'valelove-v2';
+const CACHE = 'valelove-v3';
 
 const FILES = [
   './',

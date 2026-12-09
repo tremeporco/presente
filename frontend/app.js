@@ -3,6 +3,8 @@ const $ = (id) => document.getElementById(id);
 let adminKey = '';
 let dashboard = null;
 let deferredInstallPrompt = null;
+let dashboardPoll = null;
+let seenNotificationIds = new Set(JSON.parse(localStorage.getItem('valeloveSeenNotifications') || '[]'));
 
 async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
@@ -68,23 +70,56 @@ $('adminOpen').addEventListener('click', () => {
   $('adminDialog').showModal();
   $('adminLogin').hidden = Boolean(adminKey);
   $('adminPanel').hidden = !adminKey;
-  if (adminKey) loadDashboard().catch(e => { adminKey=''; $('adminLogin').hidden=false; $('adminPanel').hidden=true; toast(e.message); });
+  if (adminKey) {
+    loadDashboard().catch(e => { adminKey=''; $('adminLogin').hidden=false; $('adminPanel').hidden=true; toast(e.message); });
+    startNotificationPolling();
+  }
 });
 $('adminLoginButton').addEventListener('click', async () => {
   adminKey = $('adminKey').value.trim();
   try {
     await loadDashboard();
     $('adminLogin').hidden = true; $('adminPanel').hidden = false;
+    startNotificationPolling();
     toast('Acesso liberado ♡');
   } catch (error) { adminKey=''; toast(error.message); }
 });
 $('adminLogout').addEventListener('click', () => {
   adminKey=''; dashboard=null; $('adminKey').value='';
+  clearInterval(dashboardPoll);
+  dashboardPoll = null;
   $('adminLogin').hidden=false; $('adminPanel').hidden=true;
 });
+function startNotificationPolling() {
+  if (dashboardPoll) clearInterval(dashboardPoll);
+  dashboardPoll = setInterval(() => {
+    if (adminKey && !$('adminDialog').open) {
+      clearInterval(dashboardPoll);
+      dashboardPoll = null;
+      return;
+    }
+    loadDashboard().catch(() => {});
+  }, 15000);
+}
 async function loadDashboard() {
   dashboard = await api('/api/admin/dashboard', { admin: true });
   $('adminPoints').textContent = `${dashboard.user.points} pontos`;
+  const unread = dashboard.notifications.filter(notification => !notification.read);
+  const unreadCount = $('notificationCount');
+  unreadCount.hidden = unread.length === 0;
+  unreadCount.textContent = unread.length;
+  for (const notification of unread) {
+    if (seenNotificationIds.has(notification.id)) continue;
+    seenNotificationIds.add(notification.id);
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(notification.title, {
+        body: notification.message,
+        icon: './icons/icon-192.png',
+        tag: notification.id
+      });
+    }
+  }
+  localStorage.setItem('valeloveSeenNotifications', JSON.stringify([...seenNotificationIds].slice(-100)));
   $('adminNotifications').innerHTML = dashboard.notifications.length ? dashboard.notifications.slice(0,8).map(n => `
     <div class="admin-item"><div><strong>${escapeHtml(n.title)}</strong><small>${escapeHtml(n.message)} · ${moneyDate(n.createdAt)}</small></div><span>${n.read ? '✓' : '●'}</span></div>`).join('') : '<div class="empty-admin">Nenhuma notificação por enquanto.</div>';
   $('adminWallet').innerHTML = dashboard.wallet.length ? dashboard.wallet.map(v => `
@@ -124,6 +159,18 @@ $('createReward').addEventListener('click', async () => {
 $('readNotifications').addEventListener('click', async () => {
   try { await api('/api/admin/notifications/read',{method:'PATCH',admin:true}); await loadDashboard(); toast('Notificações marcadas como lidas.'); }
   catch(e){toast(e.message);}
+});
+$('enableNotifications').addEventListener('click', async () => {
+  if (!('Notification' in window)) {
+    toast('Este navegador não suporta notificações.');
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    toast(permission === 'granted' ? 'Alertas ativados! ♡' : 'Permissão de alertas não concedida.');
+  } catch (error) {
+    toast(error.message);
+  }
 });
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault(); deferredInstallPrompt = event; $('installButton').hidden = false;

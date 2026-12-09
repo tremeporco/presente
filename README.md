@@ -8,10 +8,10 @@ Projeto inicial de uma lojinha privada de vales para casal, com frontend instal�
 - Resgate de vale com desconto automático dos pontos.
 - Painel administrativo para cadastrar vales, adicionar pontos, consultar resgates e marcar vales como utilizados.
 - Notificação dentro do painel quando um vale é resgatado.
-- Backend Express e banco JSON persistente (`backend/data/db.json`).
+- Backend Express com Prisma ORM e PostgreSQL.
 - PWA: pode ser instalada na tela inicial do celular quando publicada em HTTPS.
 
-> Para deixar o primeiro projeto fácil de executar, o banco é um arquivo JSON local, gerenciado pelo backend. Ele persiste os dados, mas não é indicado para muitos usuários ou alto volume. Depois podemos migrar para SQLite ou MongoDB.
+O projeto usa PostgreSQL. Configure `DATABASE_URL` em `backend/.env` antes de iniciar.
 
 ## Requisitos
 - Node.js 20 ou superior
@@ -24,6 +24,8 @@ Abra um terminal na pasta `backend`:
 ```bash
 npm install
 copy .env.example .env
+npx prisma migrate dev --name init
+npm run db:seed
 npm run dev
 ```
 
@@ -38,6 +40,7 @@ A senha administrativa inicial fica em `backend/.env`:
 ```env
 ADMIN_KEY=troque-esta-chave
 PORT=3000
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/valelove?schema=public"
 ```
 Altere `ADMIN_KEY` antes de publicar.
 
@@ -73,7 +76,7 @@ Para instalar como aplicativo de verdade, o frontend precisa estar hospedado em 
 Uma opção simples para começar:
 - Frontend: hospedagem estática com HTTPS (ex.: Netlify ou Vercel).
 - Backend: serviço Node.js (ex.: Render).
-- Banco: para este MVP, o arquivo JSON fica no disco do servidor. No serviço de hospedagem, configure um disco persistente ou migre para banco gerenciado antes de depender dele.
+- Banco: PostgreSQL gerenciado em produção. Configure `DATABASE_URL` e aplique as migrações com `npm run db:deploy`.
 
 Depois de publicar:
 1. Atualize `frontend/config.js` com a URL pública da API.

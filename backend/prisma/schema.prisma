@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id     Int    @id @default(1)
+  name   String @default("Meu amor")
+  points Int    @default(0)
+}
+
+model Reward {
+  id          String   @id @default(uuid())
+  name        String
+  description String   @default("")
+  price       Int
+  emoji       String   @default("💝")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  vouchers    Voucher[]
+}
+
+model Voucher {
+  id          String    @id @default(uuid())
+  rewardId    String?
+  name        String
+  description String    @default("")
+  emoji       String    @default("💝")
+  status      String    @default("disponivel")
+  redeemedAt  DateTime  @default(now())
+  usedAt      DateTime?
+  reward      Reward?   @relation(fields: [rewardId], references: [id])
+
+  @@index([rewardId])
+  @@index([redeemedAt])
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  type        String
+  amount      Int
+  description String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

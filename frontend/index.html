@@ -98,7 +98,13 @@
         <button id="createReward" class="primary-button full">Adicionar à loja</button>
       </div>
       <div class="admin-block">
-        <div class="block-heading"><h3>♡ Resgates e notificações</h3><button id="readNotifications" class="text-button">Marcar lidas</button></div>
+        <div class="block-heading">
+          <h3>♡ Resgates e notificações <span id="notificationCount" class="tab-count" hidden>0</span></h3>
+          <div>
+            <button id="enableNotifications" class="text-button">Ativar alertas</button>
+            <button id="readNotifications" class="text-button">Marcar lidas</button>
+          </div>
+        </div>
         <div id="adminNotifications" class="admin-list"></div>
       </div>
       <div class="admin-block">
